@@ -345,7 +345,7 @@ const generateInvoice = async (booking) => {
 			transition={{ delay: 0.2 }}
 		>
 			      <motion.div
-          className='grid grid-cols-1 gap-5 sm:grid-cols-4 lg:grid-cols-2 mb-8'
+          className='mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2'
           initial={{opacity: 0, y: 200}}
           animate={{opacity: 1, y: 0}}
           transition={{duration: 1}}
@@ -355,94 +355,94 @@ const generateInvoice = async (booking) => {
 					<StatCard name='Low Stock' icon={AlertTriangle} value={23} color='#F59E0B' /> */}
 					<StatCard name='Total Revenue' icon={EuroIcon} value={`${totalAmount}`} color='#EF4444' />
           </motion.div>
-			<div className='flex justify-between items-center mb-6'>
-				<h2 className='text-xl font-semibold text-gray-100'>Bookings</h2>
-				<div className='relative'>
+			<div className='mb-6 flex flex-wrap items-end gap-4'>
+				<h2 className='mr-auto self-center text-lg font-semibold text-gray-100'>Bookings</h2>
+				<div className='relative w-full sm:w-64'>
 					<input
 						type='text'
 						placeholder='Search by Reference number...'
-						className='bg-gray-700 text-white placeholder-gray-400 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500'
+						className='w-full rounded-lg border border-gray-600 bg-gray-900/50 py-2.5 pl-10 pr-4 text-sm text-gray-100 placeholder-gray-400 transition-colors focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30'
 						value={reference}
 						onChange={(e) => setReference(e.target.value)}
 						
 					/>
-					<Search className='absolute left-3 top-2.5 text-gray-400' size={18} />
+					<Search className='pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400' size={18} />
 				</div>
 				<div>
 				<button onClick={() => downloadBooking(filteredData)}
-				className="mb-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">Generate Report</button>
+				className="inline-flex items-center rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-4 py-2.5 text-sm font-medium text-indigo-300 transition-colors hover:bg-indigo-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-800">Generate Report</button>
 				</div>
-				<div className="flex gap-4 mb-6">
+				<div className="flex flex-wrap gap-3">
         <div>
-          <label className="block text-sm font-medium">Start Date</label>
+          <label className="block text-xs font-medium text-gray-400">Start Date</label>
           <input
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="mt-1 block w-full border px-2 py-1 rounded-md"
+            className="mt-1 block rounded-lg border border-gray-600 bg-gray-900/50 px-3 py-2 text-sm text-gray-100 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium">End Date</label>
+          <label className="block text-xs font-medium text-gray-400">End Date</label>
           <input
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="mt-1 block w-full border px-2 py-1 rounded-md"
+            className="mt-1 block rounded-lg border border-gray-600 bg-gray-900/50 px-3 py-2 text-sm text-gray-100 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30"
           />
         </div>
       </div>
 			</div>
 
 
-			<div className='overflow-x-auto'>
-				<table className='min-w-full divide-y divide-gray-700'>
-					<thead>
+			<div className='overflow-x-auto rounded-xl border border-gray-700/80 bg-gray-900/30'>
+				<table className='min-w-full text-left text-sm'>
+					<thead className='border-b border-gray-700/80 bg-gray-900/60'>
 						<tr>
-						<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+						<th className='whitespace-nowrap px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-400'>
 							    #
 							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th className='whitespace-nowrap px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Reference ID
 							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th className='whitespace-nowrap px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Booking Name
 							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th className='whitespace-nowrap px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Customer ID
 							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th className='whitespace-nowrap px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Amount Paid
 							</th>
-							<th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+							<th className="whitespace-nowrap px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-400">
 								Tax
 							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th className='whitespace-nowrap px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Total Amount
 							</th>
 						
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th className='whitespace-nowrap px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Payment Method
 							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th className='whitespace-nowrap px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Currency
 							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th className='whitespace-nowrap px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Booking Date
 							</th>
-								<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+								<th className='whitespace-nowrap px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Payment Status
 							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th className='whitespace-nowrap px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Invoice
 							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th className='whitespace-nowrap px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Actions
 							</th>
 						</tr>
 					</thead>
 
-					<tbody className='divide-y divide-gray-700'>
+					<tbody className='divide-y divide-gray-700/70'>
 					
           {filteredData.length > 0 ? (
            filteredData.map((booking, bookingId) =>
@@ -450,13 +450,14 @@ const generateInvoice = async (booking) => {
 			(
 				<motion.tr
 					key={bookingId}
+					className='transition-colors hover:bg-gray-700/30'
 					initial={{ opacity: 0 }}
 					animate={{ opacity: 1 }}
 					transition={{ duration: 0.3 }}>
 
-					<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bookingId+1}</td>
-					<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{booking.reference}</td>
-					<td className='px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-100 flex gap-2 items-center'>{booking.booking_name}</td>
+					<td className='whitespace-nowrap px-6 py-4 font-medium text-gray-400'>{bookingId+1}</td>
+					<td className='whitespace-nowrap px-6 py-4 font-semibold text-indigo-300'>{booking.reference}</td>
+					<td className='whitespace-nowrap px-6 py-4 font-medium text-gray-100'>{booking.booking_name}</td>
 					<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{booking.customer_id}</td>
 					<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{booking.payment ? booking.payment.amount :'not yet payed'}</td> 
 					<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{booking.payment ? booking.payment.tax :'no tax info'}</td>
@@ -465,25 +466,25 @@ const generateInvoice = async (booking) => {
 					<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{booking.payment ? booking.payment.currency:'no currency'}</td>
 					<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{booking.booking_date}</td>
 									<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
-						<span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadgeClass(booking.payment?.payment_status)}`}>
+						<span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusBadgeClass(booking.payment?.payment_status)}`}>
 							{getPaymentStatusLabel(booking.payment?.payment_status)}
 						</span>
 					</td>
 					<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
-						<button className='text-blue-400 hover:text-blue-300' onClick={() => generateInvoice(booking)}>
-							<FileDownIcon className='mr-2' size={18} />
+						<button className='inline-flex items-center justify-center rounded-lg border border-indigo-500/30 bg-indigo-500/10 p-2 text-indigo-300 transition-colors hover:bg-indigo-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400' onClick={() => generateInvoice(booking)}>
+							<FileDownIcon size={18} />
 						</button>
 					</td>
 					<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
-						<button className='text-red-400 hover:text-red-300'>
-							<View className='text-indigo-400 hover:text-indigo-300 mr-2' size={18} />
+						<button className='inline-flex items-center justify-center rounded-lg border border-gray-600 bg-gray-700/50 p-2 text-gray-200 transition-colors hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400'>
+							<View size={18} />
 						</button>
 					</td>
 				</motion.tr>
 			))
           ) : (
             <tr>
-              <td colSpan="3" className="text-center p-4">No data found</td>
+              <td colSpan="3" className="px-6 py-12 text-center text-sm text-gray-400">No data found</td>
             </tr>
           )}
         </tbody>

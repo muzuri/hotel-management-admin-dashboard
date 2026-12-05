@@ -1,134 +1,207 @@
-import React, {useEffect, useState, useContext} from 'react'
-import { AlertCircle } from 'lucide-react';
-import { useNavigate } from "react-router-dom";
-import { AuthContext } from '../../context/AuthContext';
-import { motion } from 'framer-motion';
-import { AiOutlineTwitter } from "react-icons/ai";
-import { BiLogoFacebook } from "react-icons/bi";
-import { Link } from 'react-router-dom';
+import { useContext, useState } from 'react'
+import {
+  AlertCircle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+  ShieldCheck,
+} from 'lucide-react'
+import { motion } from 'framer-motion'
+import { AuthContext } from '../../context/AuthContext'
 
 const Login = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const { login } = useContext(AuthContext);
-  const [loginForm, setLoginForm] = useState(true);
-  const navigate = useNavigate();
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const { login } = useContext(AuthContext)
 
-  const handleRegister = () =>{
-    setLoginForm(false)
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    setError('')
+    setLoading(true)
+
+    try {
+      const result = await login(email, password)
+      if (!result.success) {
+        setError(result.message)
+      }
+    } catch {
+      setError('We couldn’t connect to the server. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    const result = await login(email, password);
-    if (!result.success) {
-      setError(result.message);
-    }
-    setLoading(false);
-  };
-  
   return (
-    <motion.div
-      className='bg-gray-800 bg-opacity-50 backdrop-blur-md p-6 border border-gray-700 mb-8'
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.2 }}>
-    
-    <section className="h-screen flex flex-col md:flex-row justify-center space-y-10 md:space-y-0 md:space-x-16 items-center my-2 mx-5 md:mx-0 md:my-0">
-    <div className="md:w-1/3 max-w-sm">
-      <img
-        src="https://tecdn.b-cdn.net/img/Photos/new-templates/bootstrap-login-form/draw2.webp"
-        alt="Sample image"
-      />
-    </div>
+    <main className="relative z-10 flex min-h-0 w-full flex-1 items-center justify-center overflow-y-auto bg-[#f4f3ef] p-4 sm:p-8">
+      <motion.div
+        className="grid w-full max-w-6xl overflow-hidden rounded-[2rem] bg-white shadow-[0_30px_90px_-35px_rgba(15,23,42,0.28)] lg:min-h-[min(680px,calc(100vh-4rem))] lg:grid-cols-[1.05fr_0.95fr]"
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: 'easeOut' }}
+      >
+        <section className="relative hidden flex-col justify-between overflow-hidden bg-[#111746] p-12 text-white lg:flex xl:p-16">
+          <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/10" />
+          <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/10" />
+          <div className="absolute -bottom-48 -left-32 h-[28rem] w-[28rem] rounded-full bg-[#ff8300]/10 blur-2xl" />
 
-    {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
-            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-            <span className="text-sm text-red-800">{error}</span>
+          <div className="relative z-10 w-fit rounded-xl bg-white p-2 shadow-lg shadow-black/10">
+            <img
+              src="/xenon_logo.jpg"
+              alt="Xenon Hostels UG — Affordable & Comfortable"
+              className="h-auto w-64 max-w-full"
+            />
           </div>
-        )}
-    <div className="md:w-1/3 max-w-sm">
-      <div className="text-center md:text-left">
-        <label className="mr-1">Sign in with</label>
-        <button
-          type="button"
-          className="mx-1 h-9 w-9  rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-[0_4px_9px_-4px_#3b71ca]"
-        >
-          <BiLogoFacebook
-            size={20}
-            className="flex justify-center items-center w-full"
-          />
-        </button>
-        <button
-          type="button"
-          className="inlne-block mx-1 h-9 w-9 rounded-full bg-blue-600 hover:bg-blue-700 uppercase leading-normal text-white shadow-[0_4px_9px_-4px_#3b71ca]"
-        >
-          <AiOutlineTwitter
-            size={20}
-            className="flex justify-center items-center w-full"
-          />
-        </button>
-      </div>
-      <div className="my-5 flex items-center before:mt-0.5 before:flex-1 before:border-t before:border-neutral-300 after:mt-0.5 after:flex-1 after:border-t after:border-neutral-300">
-        <p className="mx-4 mb-0 text-center font-semibold text-slate-500">
-          Or
-        </p>
-      </div>
-      <form onSubmit={handleSubmit}>
-      <input
-        className="text-sm w-full px-4 py-2 border border-solid border-gray-300 rounded"
-        type="text"
-        placeholder="Email Address"
-        value={email}
-        disabled={loading}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <input
-        className="text-sm w-full px-4 py-2 border border-solid border-gray-300 rounded mt-4"
-        type="password"
-        placeholder="Password"
-        disabled={loading}
-        value={password} onChange={(e) => setPassword(e.target.value)}/>
-        <div className="mt-4 flex justify-between font-semibold text-sm">
-          <label className="flex text-slate-500 hover:text-slate-600 cursor-pointer">
-            <input className="mr-1" type="checkbox" />
-            <span>Remember Me</span>
-          </label>
-          {/* <a
-            className="text-blue-600 hover:text-blue-700 hover:underline hover:underline-offset-4"
-            href="#"
-          >
-            Forgot Password?
-          </a> */}
-        </div>
-        <div className="text-center md:text-left">
-          <button
-            type='submit'
-            className="mt-4 bg-blue-600 hover:bg-blue-700 px-4 py-2 text-white uppercase rounded text-xs tracking-wider"
-            disabled={loading}
-          >
-            Login
-          </button>
-        </div>
-      </form>
-      <div className="mt-4 font-semibold text-sm text-slate-500 text-center md:text-left">
-        {/* Don&apos;t have an account?{" "} */}
-        {/* <a
-          className="text-red-600 hover:underline hover:underline-offset-4"
-        > */}
-        {/* <Link className="text-red-600 hover:underline hover:underline-offset-4" to="/registration">Register</Link> */}
-        {/* </a> */}
-      </div>
-    </div>
-  </section>
 
-  </motion.div>
-  );
+          <div className="relative z-10 max-w-lg py-12">
+            <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium tracking-wide text-white/80">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#ff8300]" />
+              Affordable &amp; Comfortable
+            </span>
+            <h1 className="font-serif text-5xl leading-[1.12] tracking-tight xl:text-6xl">
+              Your stay,
+              <br />
+              <span className="text-[#ff9a32]">beautifully</span>
+              <br />
+              managed.
+            </h1>
+            <p className="mt-6 max-w-sm text-base leading-7 text-white/65">
+              A thoughtful, all-in-one space to manage Xenon Hostels.
+            </p>
+
+            <div className="mt-12 flex items-center gap-4 border-t border-white/15 pt-6">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-[#ff9a32]">
+                <ShieldCheck size={19} />
+              </div>
+              <div>
+                <p className="text-sm font-medium">A secure space for your team</p>
+                <p className="mt-1 text-xs text-white/50">Xenon Hostels UG management portal</p>
+              </div>
+            </div>
+          </div>
+
+          <p className="relative z-10 text-xs tracking-wide text-white/40">
+            THE DETAILS MAKE THE DIFFERENCE
+          </p>
+        </section>
+
+        <section className="flex items-center justify-center px-6 py-12 sm:px-12 lg:px-14 xl:px-20">
+          <div className="w-full max-w-md">
+            <div className="mb-10 w-fit rounded-lg bg-white p-1.5 shadow-sm lg:hidden">
+              <img
+                src="/xenon_logo.jpg"
+                alt="Xenon Hostels UG — Affordable & Comfortable"
+                className="h-auto w-52 max-w-full"
+              />
+            </div>
+
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#2939e8]">
+              Welcome back
+            </p>
+            <h2 className="font-serif text-4xl tracking-tight text-[#172a29] sm:text-[2.75rem]">
+              Sign in to your account
+            </h2>
+            <p className="mt-3 text-sm leading-6 text-slate-500">
+              Enter your details to access your management dashboard.
+            </p>
+
+            {error && (
+              <div
+                className="mt-7 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-800"
+                role="alert"
+                aria-live="polite"
+              >
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+              <div>
+                <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">
+                  Email address
+                </label>
+                <div className="relative">
+                  <Mail
+                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="email"
+                    className="w-full rounded-xl border border-slate-200 bg-[#fbfbfa] py-3.5 pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2939e8] focus:ring-4 focus:ring-[#2939e8]/10 disabled:opacity-60"
+                    type="email"
+                    placeholder="you@xenonhostel.com"
+                    autoComplete="username"
+                    required
+                    value={email}
+                    disabled={loading}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-700">
+                  Password
+                </label>
+                <div className="relative">
+                  <LockKeyhole
+                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="password"
+                    className="w-full rounded-xl border border-slate-200 bg-[#fbfbfa] py-3.5 pl-11 pr-12 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2939e8] focus:ring-4 focus:ring-[#2939e8]/10 disabled:opacity-60"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Enter your password"
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    disabled={loading}
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#2939e8]/30"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="group flex w-full items-center justify-center gap-2 rounded-xl bg-[#2939e8] px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#2939e8]/20 transition hover:bg-[#202fca] focus:outline-none focus:ring-4 focus:ring-[#2939e8]/25 disabled:cursor-not-allowed disabled:opacity-70"
+                disabled={loading}
+              >
+                {loading ? 'Signing in…' : 'Sign in'}
+                {!loading && (
+                  <ArrowRight
+                    size={17}
+                    className="transition-transform group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            </form>
+
+            <p className="mt-8 text-center text-xs leading-5 text-slate-400">
+              Authorized team members only. Contact your administrator if you need access.
+            </p>
+          </div>
+        </section>
+      </motion.div>
+    </main>
+  )
 }
 
 export default Login

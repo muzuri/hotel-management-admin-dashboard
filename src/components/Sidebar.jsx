@@ -1,131 +1,91 @@
+import { BedDouble, CalendarCheck, ChevronLeft, ChevronRight, CreditCard, FileText, LogOut, Settings, ShoppingBag, Tags, Users } from 'lucide-react'
+import { MdMeetingRoom } from 'react-icons/md'
+import { useState, useEffect } from 'react'
+import { motion } from 'framer-motion'
+import { NavLink, useLocation } from 'react-router-dom'
 
-import { BarChart2, DollarSign, Menu, Settings, ShoppingBag, ShoppingCart, TrendingUp, Users, BookImageIcon, HomeIcon, BedIcon, LogOut, Tags  } from 'lucide-react'
-import { FaHome, FaUser, FaCog, FaChevronDown, FaChevronRight } from "react-icons/fa";
-import { MdMeetingRoom } from "react-icons/md";
-import React, { useState, useContext, useEffect } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { Link } from 'react-router-dom'
-import { AuthContext } from '../context/AuthContext';
 const SIDEBAR_ITEMS = [
-// {name:"Overview", icon: BarChart2, color:"#6366f1", href:'/'},
-{
-    name:"Bookings", icon: ShoppingBag, color:"#99746f1", href:'/bookings', allowed: ["SUPER_ADMIN", "MANAGER", "RECEPTION"] 
-},
-{
-    name:"Rooms", icon: MdMeetingRoom, color:"#6366f1", href:'/rooms', allowed: ["SUPER_ADMIN", "ADMIN", "MANAGER"] 
-}
-,
-{
-    name:"Beds", icon: BedIcon, color:"#6366f1", href:'/beds', allowed: ["SUPER_ADMIN", "ADMIN", "MANAGER"] //SUPER_ADMIN, ADMIN, RECEPTION, MANAGER, CUSTOMER
-},
-{
-    name:"Users", icon: Users, color:"#6366f1", href:'/users', allowed: ["SUPER_ADMIN", "ADMIN", "MANAGER"] //SUPER_ADMIN, ADMIN, RECEPTION, MANAGER, CUSTOMER
-},
-{
-    name:"Promo", icon: Tags, color:"#6366f1", href:'/promo', allowed: ["SUPER_ADMIN", "MANAGER"] //SUPER_ADMIN, ADMIN, RECEPTION, MANAGER, CUSTOMER
-},
-{
-    name:"Checkins", icon: DollarSign, color:"#6366f1", href:'/checkins', allowed: ["SUPER_ADMIN", "MANAGER", "RECEPTION" ] //SUPER_ADMIN, ADMIN, RECEPTION, MANAGER, CUSTOMER
-},
-{
-    name:"Payments", icon: ShoppingCart, color:"#6366f1", href:'/payments', allowed: ["SUPER_ADMIN", "MANAGER", "RECEPTION"] //SUPER_ADMIN, ADMIN, RECEPTION, MANAGER, CUSTOMER
-},
-{
-    name:"Invoices", icon: ShoppingCart, color:"#6366f1", href:'/invoices', allowed: ["SUPER_ADMIN", "MANAGER", "RECEPTION"] //SUPER_ADMIN, ADMIN, RECEPTION, MANAGER, CUSTOMER
-},
-// {
-//     name:"Analytics", icon: TrendingUp, color:"#6366f1", href:'analytics'
-// },
-{
-    name:"Settings", icon: Settings, color:"#6366f1", href:'/settings', allowed: ["SUPER_ADMIN", "ADMIN", "MANAGER", "RECEPTION"] //SUPER_ADMIN, ADMIN, RECEPTION, MANAGER, CUSTOMER
-}
-// {
-//     name: "User Settings",
-//     icon: <FaUser />, 
-//     // submenu: [
-//     //   { name: "Profile", href: "/profile" },
-//     //   { name: "Account", href: "/account" },
-//     // ],
-//     color:"#6366f1",
-//     href:'/userSettings'
-//   }
-
+  { name: 'Bookings', icon: ShoppingBag, href: '/bookings', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
+  { name: 'Rooms', icon: MdMeetingRoom, href: '/rooms', allowed: ['SUPER_ADMIN', 'ADMIN', 'MANAGER'] },
+  { name: 'Beds', icon: BedDouble, href: '/beds', allowed: ['SUPER_ADMIN', 'ADMIN', 'MANAGER'] },
+  { name: 'Users', icon: Users, href: '/users', allowed: ['SUPER_ADMIN', 'ADMIN', 'MANAGER'] },
+  { name: 'Promo', icon: Tags, href: '/promo', allowed: ['SUPER_ADMIN', 'MANAGER'] },
+  { name: 'Checkins', icon: CalendarCheck, href: '/checkins', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
+  { name: 'Payments', icon: CreditCard, href: '/payments', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
+  { name: 'Invoices', icon: FileText, href: '/invoices', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
+  { name: 'Settings', icon: Settings, href: '/settings', allowed: ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'RECEPTION'] },
 ]
 
 function Sidebar() {
-    const [isSidebarOpen, setIsSidebarOpen] = useState(true)
-    const { logout } = useContext(AuthContext);
-    const [role, setRole] = useState(null)
-      useEffect(()=>{
-        handleRole()
-      })
-      const handleRole=()=>{
-        const userObj = sessionStorage.getItem('user');
-            if(!userObj) return;
-            const user = JSON.parse(userObj);
-            setRole(user.role)
-      }
-    return (
-        <motion.div
-        className={`relative z-10 transition-all duration-30 ease-in-out flex-shrink-0 ${isSidebarOpen? 'w-64':'w-20'}`}
-        animate={{width : isSidebarOpen? 256:80}}>
-            <div className='h-full bg-gray-800 bg-opacity-50 backdrop-blur-md p-4 flex flex-col border-r border-gray-700'>
-                <motion.button
-                whileHover={{scale: 1.1}}
-                whileTap={{scale: 0.9}}
-                onClick={()=> setIsSidebarOpen(!isSidebarOpen)}
-                className='p2 rounded-full hover:bg-gray-700 transition-colors max-w-fit'>
-                    <Menu size={24}></Menu>
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
+  const [role, setRole] = useState(null)
+  const location = useLocation()
 
-                </motion.button>
-                <nav className='mt-8 flex-grow'>
-                    {SIDEBAR_ITEMS.map((item, index)=>(
-                       <React.Fragment key={item.href}>
-                        {(role && item.allowed.includes(role)) &&
-                        <Link key={item.href} to={item.href}>
-                            <motion.div
-                            className='flex items-center p-4 text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors mb-2'>
-                                <item.icon size={20} style={{color:item.color, minWidth: "20px"}} ></item.icon>
-                                <AnimatePresence>
-                                    {isSidebarOpen && 
-                                    (<motion.span
-                                    className='ml-4 whitespace-nowrap'
-                                    initial={{opacity: 0, width: 0}}
-                                    animate={{opacity: 7, width:"auto"}}
-                                    exit={{opacity: 0, width:0}}
-                                    transition={{duration:0.2, delay:0.1}}
-                                        >
-                                        {item.name}
-                                        </motion.span>
-                                    )}
-                                </AnimatePresence>
-                            </motion.div>
-                        </Link>}</React.Fragment>
-                    ))}
-                    
-                    <Link key={'/logout'} to={'/logout'}>
-                        <motion.div className='flex items-center p-4 text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors mb-2'>
-                            <LogOut size={20} style={{color:"#6366f1", minWidth: "20px"}} ></LogOut>
-                            <AnimatePresence>
-                                {isSidebarOpen && 
-                                (<motion.span
-                                className='ml-4 whitespace-nowrap'
-                                initial={{opacity: 0, width: 0}}
-                                animate={{opacity: 7, width:"auto"}}
-                                exit={{opacity: 0, width:0}}
-                                transition={{duration:0.2, delay:0.1}}
-                                    >
-                                    {"Logout"}
-                                    </motion.span>
-                                )}
-                            </AnimatePresence>
-                        </motion.div>
-                    </Link>
-                </nav>
+  useEffect(() => {
+    const userObj = sessionStorage.getItem('user')
+    if (userObj) setRole(JSON.parse(userObj).role)
+  })
+
+  const linkClass = (active) => `flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+    active
+      ? 'bg-indigo-500/20 text-indigo-200'
+      : 'text-gray-400 hover:bg-gray-700/60 hover:text-gray-100'
+  }`
+
+  return (
+    <motion.aside
+      className='relative z-10 h-full flex-shrink-0'
+      animate={{ width: isSidebarOpen ? 256 : 80 }}
+    >
+      <div className='flex h-full flex-col border-r border-gray-700/80 bg-gray-900/80 p-4 backdrop-blur-md'>
+        <div className={`flex min-h-11 items-center ${isSidebarOpen ? 'justify-between' : 'justify-center'}`}>
+          {isSidebarOpen && (
+            <div className='min-w-0'>
+              <p className='truncate text-sm font-semibold tracking-wide text-gray-100'>Hotel Dashboard</p>
+              <p className='text-xs text-gray-400'>Management</p>
             </div>
+          )}
+          <button
+            type='button'
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            aria-label={isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            aria-expanded={isSidebarOpen}
+            className='inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-gray-700 text-gray-400 transition-colors hover:bg-gray-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400'
+          >
+            {isSidebarOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
+          </button>
+        </div>
 
-        </motion.div>
-    )
+        <nav aria-label='Main navigation' className='mt-8 min-h-0 flex-1 space-y-1 overflow-y-auto'>
+          {isSidebarOpen && <p className='mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500'>Navigation</p>}
+          {SIDEBAR_ITEMS.filter((item) => role && item.allowed.includes(role)).map((item) => (
+            <NavLink
+              key={item.href}
+              to={item.href}
+              title={isSidebarOpen ? undefined : item.name}
+              aria-label={isSidebarOpen ? undefined : item.name}
+              className={({ isActive }) => linkClass(isActive || (item.href === '/bookings' && location.pathname === '/'))}
+            >
+              <item.icon size={20} className='shrink-0' aria-hidden='true' />
+              {isSidebarOpen && <span className='truncate'>{item.name}</span>}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className='mt-4 border-t border-gray-700/80 pt-4'>
+          <NavLink
+            to='/logout'
+            title={isSidebarOpen ? undefined : 'Logout'}
+            aria-label={isSidebarOpen ? undefined : 'Logout'}
+            className={({ isActive }) => linkClass(isActive)}
+          >
+            <LogOut size={20} className='shrink-0' aria-hidden='true' />
+            {isSidebarOpen && <span>Logout</span>}
+          </NavLink>
+        </div>
+      </div>
+    </motion.aside>
+  )
 }
 
 export default Sidebar

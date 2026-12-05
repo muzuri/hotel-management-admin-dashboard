@@ -1,13 +1,14 @@
 import React, { useEffect, useState, useContext } from 'react'
 import { AuthContext } from '../../context/AuthContext';
 import { motion } from "framer-motion";
-import { Edit, Search, Trash2, Check, X } from "lucide-react";
+import { Pencil, Search, Trash2, Check, X, Lock } from "lucide-react";
 import { IoAddCircle, IoBed } from "react-icons/io5"
 import { useNavigate } from "react-router-dom";
 import {isTokenExpired} from '../../context/AuthUtil'
 import axios from 'axios';
 import Buttons from '../common/Buttons';
 import LoadingRing from '../common/LoadingRing';
+import { actionButtonClass } from '../common/tableStyles';
 
 const BedsTable = ({updateMessage}) => {
     const [isLoading, setIsLoading] = useState(true);
@@ -29,6 +30,11 @@ const BedsTable = ({updateMessage}) => {
 		magnitude:"",
 		bed_size_name:""
 	  });
+	const [lockBed, setLockBed] = useState(null);
+	const [rooms, setRooms] = useState({});
+	const [lockForm, setLockForm] = useState({ since: "", until: "", reason: "" });
+	const [lockError, setLockError] = useState("");
+	const [isLocking, setIsLocking] = useState(false);
 // 	const [viewStack, setViewStack] = useState(["ListBeds"]);
 //     const currentView = viewStack[viewStack.length-1];
 //     const goTo = (view) => setViewStack((prev) => [...prev, view]);
@@ -65,6 +71,26 @@ const BedsTable = ({updateMessage}) => {
 		}
 	  };
 	  fetchData();
+	  const fetchRooms = async () => {
+		try {
+			const token = sessionStorage.getItem('token');
+			if(!token) return;
+			const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/hotel/room`, {
+				headers: {
+					"Authorization": `Bearer ${JSON.parse(token)}`,
+					"Content-Type": "application/json",
+				}
+			});
+			const roomList = await response.json();
+			// One important detail: if multiple records have the same id, the last record with that 
+			// ID will overwrite the earlier one. Also, JavaScript object keys are strings or symbols, 
+			// so numeric IDs become string keys internally.
+			setRooms(Object.fromEntries(roomList.map((r) => [r.id, r])));
+		} catch (error) {
+			console.error("Error fetching rooms:", error);
+		}
+	  };
+	  fetchRooms();
 	  setIsLoading(false)
 	}, []);
   
@@ -141,6 +167,64 @@ const BedsTable = ({updateMessage}) => {
     } catch (error) {
       console.error("Error deleting item:", error);
     }
+  };
+  const openLockModal = (bed) => {
+	const today = new Date().toISOString().slice(0, 10);
+	setLockBed(bed);
+	setLockForm({ since: today, until: today, reason: "" });
+	setLockError("");
+  };
+
+  const closeLockModal = () => {
+	setLockBed(null);
+	setLockError("");
+  };
+
+  const handleLockBed = async () => {
+	if (!lockBed) return;
+	if (!lockForm.since || !lockForm.until) {
+		setLockError("Both dates are required.");
+		return;
+	}
+	if (lockForm.until < lockForm.since) {
+		setLockError("End date cannot be before start date.");
+		return;
+	}
+	if (!lockForm.reason.trim()) {
+		setLockError("Please provide a reason.");
+		return;
+	}
+	try {
+		const token = sessionStorage.getItem('token');
+		if (!token) return;
+		setIsLocking(true);
+		const response = await fetch(
+			`${import.meta.env.VITE_API_BASE_URL}/api/lock/${lockBed.id}`, {
+				method: "POST",
+				headers: {
+					"Authorization": `Bearer ${JSON.parse(token)}`,
+					"Content-Type": "application/json",
+				},
+				body: JSON.stringify({
+					since: lockForm.since,
+					until: lockForm.until,
+					reason: lockForm.reason.trim(),
+				}),
+			});
+		if (response.status === 404) {
+			setLockError("This bed is already locked in the selected date range.");
+			return;
+		}
+		if (!response.ok) {
+			throw new Error(`Request failed with status ${response.status}`);
+		}
+		closeLockModal();
+	} catch (error) {
+		console.error("Error in locking bed:", error);
+		setLockError("Failed to lock bed. Please try again.");
+	} finally {
+		setIsLocking(false);
+	}
   };
   const handleChangeStatus = async(bedId) => {
 	try{
@@ -228,22 +312,24 @@ const BedsTable = ({updateMessage}) => {
 			animate={{ opacity: 1, y: 0 }}
 			transition={{ delay: 0.2 }}
 		>      
-			<div className='flex justify-between items-center mb-6'>
-				<div className='relative'>
+			<div className='mb-6 flex flex-wrap items-center justify-between gap-4'>
+				<div className='relative w-full sm:w-64'>
 					<input
 						type='text'
-						placeholder='Search Room...'
-						className='bg-gray-700 text-white placeholder-gray-400 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500'
+						placeholder='Search currency...'
+						aria-label='Search beds by currency'
+						className='w-full rounded-lg border border-gray-600 bg-gray-900/50 py-2.5 pl-10 pr-4 text-sm text-gray-100 placeholder-gray-400 transition-colors focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30'
 						value={search}
 						onChange={(e) => setSearch(e.target.value)}
 						
 					/>
-					<Search className='absolute left-3 top-2.5 text-gray-400' size={18} />
+					<Search className='pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400' size={18} aria-hidden='true' />
 				</div>
 				<select
 					value={rowsPerPage}
 					onChange={handleRowsChange}
-					className='bg-gray-700 text-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500'
+					aria-label='Beds per page'
+					className='rounded-lg border border-gray-600 bg-gray-900/50 px-3 py-2.5 text-sm text-gray-100 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30'
 				>
 					<option value={5}>5 / page</option>
 					<option value={10}>10 / page</option>
@@ -251,129 +337,119 @@ const BedsTable = ({updateMessage}) => {
 					<option value={50}>50 / page</option>
 				</select>
 			</div>
-            <h2 className='text-xl font-semibold text-gray-100 text-center'>Active Beds in Hotel</h2>
-			<div className='overflow-x-auto'>
+            <h2 className='mb-4 text-lg font-semibold text-gray-100'>Active Beds in Hotel</h2>
+			<div>
 				{showBedsTable && 
-				<table className='min-w-full divide-y divide-gray-700'>
-					<thead>
+				<div className='overflow-x-auto rounded-xl border border-gray-700/80 bg-gray-900/30'>
+				<table className='min-w-full text-left text-sm'>
+					<thead className='border-b border-gray-700/80 bg-gray-900/60'>
 						<tr>
-                        <th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
-								Bed Id
+                        <th scope='col' className='whitespace-nowrap px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-400'>
+								Bed ID
 							</th>
-                            {/* <th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
-								Created By
-							</th> */}
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
-								Bed number
-							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
-								Size
-							</th>
-							{/* <th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
-								Bed number
-							</th> */}
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th scope='col' className='whitespace-nowrap px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Room Number
 							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th scope='col' className='whitespace-nowrap px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-400'>
+								Room Category
+							</th>
+							<th scope='col' className='whitespace-nowrap px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Currency
 							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th scope='col' className='whitespace-nowrap px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Price
 							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							<th scope='col' className='whitespace-nowrap px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Bed Status
 							</th>
-                            <th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+                            <th scope='col' className='whitespace-nowrap px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								 Bed Size Name
 							</th>
-                            <th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+                            <th scope='col' className='whitespace-nowrap px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-400'>
                             Number of Person
 							</th>
-							{/* <th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
-								Mattles Size
-							</th> */}
-                            <th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+                            <th scope='col' className='whitespace-nowrap px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Actions
 							</th>
 						</tr>
 					</thead>
 
-					<tbody className='divide-y divide-gray-700'>		
+					<tbody className='divide-y divide-gray-700/70'>
           {paginatedData.length > 0 ? (
            paginatedData.map((bed) => (
 			<motion.tr
 				key={bed.id}
+				className='transition-colors hover:bg-gray-700/30'
 				initial={{ opacity: 0 }}
 				animate={{ opacity: 1 }}
 				transition={{ duration: 0.3 }}
 			>
-                <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
+                <td className='whitespace-nowrap px-6 py-4 font-medium text-gray-400'>
 					{bed.id}
 				</td>
-				{/* <td className='px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-100 flex gap-2 items-center'>
-					<img
-						src='https://images.unsplash.com/photo-1627989580309-bfaf3e58af6f?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8d2lyZWxlc3MlMjBlYXJidWRzfGVufDB8fDB8fHww'
-						alt='Product img'
-						className='size-10 rounded-full'
-					/>
-					{bed.created_by}
-				</td> */}
 
-				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
-					Bed no-{bed.bed_num}
-				</td>
-
-				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
-					{bed.size}
-				</td>
-				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.room_id}</td>
+				<td className='whitespace-nowrap px-6 py-4 font-semibold text-gray-100'>{rooms[bed.room_id]?.room_num ?? "-"}</td>
+				<td className='whitespace-nowrap px-6 py-4'><span className='inline-flex rounded-full border border-indigo-400/20 bg-indigo-400/10 px-2.5 py-1 text-xs font-medium text-indigo-300'>{rooms[bed.room_id]?.room_category ?? "-"}</span></td>
 				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.currency}</td>
                 <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.price}</td>
-				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.bed_active?"Active":"deactive"}</td>
+				<td className='whitespace-nowrap px-6 py-4'>
+					<span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${bed.bed_active ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300' : 'border-gray-500/30 bg-gray-500/10 text-gray-300'}`}>
+						{bed.bed_active ? "Active" : "deactive"}
+					</span>
+				</td>
 				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.bed_size_name}</td>
                 <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.magnitude}</td>
 				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
-				<button className='text-red-400 hover:text-red-300' onClick={() => handleChangeStatus(bed.id)}>
-						<X size={18} />
-						
+				<div className='flex items-center gap-2'>
+					<button type='button' className={`${actionButtonClass} border-gray-600 bg-gray-700/50 text-gray-200 hover:bg-gray-700 focus-visible:ring-gray-400`} onClick={() => handleChangeStatus(bed.id)}>
+						<X size={15} aria-hidden='true' />
+						Change status
 					</button>
-					<button className='text-indigo-400 hover:text-indigo-300 mr-2' onClick={()=> openEditModal(bed)}>
-						<Edit size={18} />
+					<button type='button' className={`${actionButtonClass} border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 focus-visible:ring-amber-400`} title='Lock bed' onClick={() => openLockModal(bed)}>
+						<Lock size={15} aria-hidden='true' />
+						Lock
 					</button>
-					<button className='text-red-400 hover:text-red-300' onClick={() => handleDelete(bed.id)}>
-						<Trash2 size={18} />
+					<button type='button' className={`${actionButtonClass} border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 focus-visible:ring-indigo-400`} onClick={()=> openEditModal(bed)}>
+						<Pencil size={15} aria-hidden='true' />
+						Edit
 					</button>
+					<button type='button' className={`${actionButtonClass} border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20 focus-visible:ring-red-400`} onClick={() => handleDelete(bed.id)}>
+						<Trash2 size={15} aria-hidden='true' />
+						Delete
+					</button>
+				</div>
 				</td>
 			</motion.tr>
 		))
           ) : (
             <tr>
-              <td colSpan="3" className="text-center p-4">No data found</td>
+              <td colSpan={9} className='px-6 py-12 text-center text-sm text-gray-400'>No beds found.</td>
             </tr>
           )}
         </tbody>
 				</table>
+				</div>
 }
 
 			</div>
 			{showBedsTable && totalPages > 0 && (
-				<div className="flex justify-between items-center mt-4">
+				<div className="mt-4 flex flex-wrap items-center justify-between gap-3">
 					<button
 						onClick={handlePrevious}
 						disabled={currentPage === 1}
-						className="px-3 py-1 bg-blue-700 rounded disabled:opacity-50"
+						className="rounded-lg border border-gray-600 bg-gray-700/50 px-3 py-2 text-sm text-gray-200 transition-colors hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						Previous
 					</button>
 
-					<div className="space-x-1">
+					<div className="flex flex-wrap gap-1">
 						{[...Array(totalPages).keys()].map((number) => (
 							<button
 								key={number}
 								onClick={() => handlePageChange(number + 1)}
-								className={`px-3 py-1 border rounded ${
-									currentPage === number + 1 ? 'bg-blue-500 text-green-950' : 'bg-green-950'
+								aria-current={currentPage === number + 1 ? 'page' : undefined}
+								className={`rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+									currentPage === number + 1 ? 'border-indigo-500/50 bg-indigo-500/20 text-indigo-200' : 'border-gray-600 bg-gray-700/50 text-gray-200 hover:bg-gray-700'
 								}`}
 							>
 								{number + 1}
@@ -384,7 +460,7 @@ const BedsTable = ({updateMessage}) => {
 					<button
 						onClick={handleNext}
 						disabled={currentPage === totalPages}
-						className="px-3 py-1 bg-blue-700 rounded disabled:opacity-50"
+						className="rounded-lg border border-gray-600 bg-gray-700/50 px-3 py-2 text-sm text-gray-200 transition-colors hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						Next
 					</button>
@@ -456,10 +532,6 @@ const BedsTable = ({updateMessage}) => {
                       className="border p-2 w-full rounded"
                     />
               </div>
-			    	{/* 
-		matt_size:"",
-		magnitude:"",
-		bed_size_name:"" */}
               <div>
                 <label className="block mb-1 text-sm font-medium">Mattress Size</label>
                 <input
@@ -513,7 +585,79 @@ const BedsTable = ({updateMessage}) => {
             </div>
           </div>
         </div>
-      )}            
+      )}
+			{lockBed && (
+				<div
+					className='fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4'
+					onClick={closeLockModal}
+				>
+					<motion.div
+						className='w-full max-w-2xl rounded-xl border border-gray-700 bg-gray-800 p-8 shadow-2xl'
+						initial={{ opacity: 0, scale: 0.95 }}
+						animate={{ opacity: 1, scale: 1 }}
+						onClick={(e) => e.stopPropagation()}
+					>
+						<div className='mb-4 flex items-center justify-between'>
+							<h3 className='flex items-center gap-2 text-xl font-semibold text-gray-100'>
+								<Lock size={18} className='text-yellow-400' />
+								Lock a Bed In-{rooms[lockBed.room_id]?.room_category ?? "-"}
+							</h3>
+							<button className='text-gray-400 hover:text-gray-200' onClick={closeLockModal}>
+								<X size={18} />
+							</button>
+						</div>
+						<div className='space-y-4'>
+							<div className='grid grid-cols-2 gap-3'>
+								<div>
+									<label className='mb-1 block text-sm font-medium text-gray-300'>Since</label>
+									<input
+										type='date'
+										value={lockForm.since}
+										onChange={(e) => setLockForm({ ...lockForm, since: e.target.value })}
+										className='w-full rounded-lg bg-gray-700 px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500'
+									/>
+								</div>
+								<div>
+									<label className='mb-1 block text-sm font-medium text-gray-300'>Until</label>
+									<input
+										type='date'
+										value={lockForm.until}
+										min={lockForm.since}
+										onChange={(e) => setLockForm({ ...lockForm, until: e.target.value })}
+										className='w-full rounded-lg bg-gray-700 px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500'
+									/>
+								</div>
+							</div>
+							<div>
+								<label className='mb-1 block text-sm font-medium text-gray-300'>Reason</label>
+								<textarea
+									rows={6}
+									value={lockForm.reason}
+									onChange={(e) => setLockForm({ ...lockForm, reason: e.target.value })}
+									placeholder='e.g. Maintenance'
+									className='w-full rounded-lg bg-gray-700 px-3 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500'
+								/>
+							</div>
+							{lockError && <p className='text-sm text-red-400'>{lockError}</p>}
+						</div>
+						<div className='mt-6 flex justify-end gap-2'>
+							<button
+								onClick={closeLockModal}
+								className='rounded-lg bg-gray-600 px-4 py-2 text-white hover:bg-gray-500'
+							>
+								Cancel
+							</button>
+							<button
+								onClick={handleLockBed}
+								disabled={isLocking}
+								className='rounded-lg bg-yellow-500 px-4 py-2 font-medium text-black hover:bg-yellow-400 disabled:opacity-50'
+							>
+								{isLocking ? "Locking..." : "Lock Bed"}
+							</button>
+						</div>
+					</motion.div>
+				</div>
+			)}
 		</motion.div>
 	);
 }
