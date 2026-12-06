@@ -8,6 +8,7 @@ import axios from 'axios';
 import Buttons from '../common/Buttons';
 import LoadingRing from '../common/LoadingRing';
 import BackButton from '../common/BackButton';
+import { getCurrencySymbol } from '../Utils/helpers';
 
 const BedsDeactivate = () => {
     const [isLoading, setIsLoading] = useState(true);
@@ -220,9 +221,9 @@ const BedsDeactivate = () => {
                             {/* <th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
 								Created By
 							</th> */}
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							{/* <th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
 								created date
-							</th>
+							</th> */}
 							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
 								Size
 							</th>
@@ -232,9 +233,9 @@ const BedsDeactivate = () => {
 							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
 								Room Number
 							</th>
-							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
+							{/* <th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
 								Currency
-							</th>
+							</th> */}
 							<th className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'>
 								Price
 							</th>
@@ -277,16 +278,16 @@ const BedsDeactivate = () => {
 					{bed.created_by}
 				</td> */}
 
-				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
+				{/* <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
 					{bed.created_at}
-				</td>
+				</td> */}
 
 				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
 					{bed.size}
 				</td>
 				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.room_id}</td>
-				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.currency}</td>
-                <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.price}</td>
+				{/* <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.currency}</td> */}
+                <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{getCurrencySymbol(bed.currency)} {bed.price}</td>
 				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.bed_active?"Active":"deactive"}</td>
 				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.bed_size_name}</td>
                 <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.magnitude}</td>

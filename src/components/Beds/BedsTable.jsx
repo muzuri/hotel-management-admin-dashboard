@@ -9,6 +9,7 @@ import axios from 'axios';
 import Buttons from '../common/Buttons';
 import LoadingRing from '../common/LoadingRing';
 import { actionButtonClass } from '../common/tableStyles';
+import { getCurrencySymbol } from '../Utils/helpers';
 
 const BedsTable = ({updateMessage}) => {
     const [isLoading, setIsLoading] = useState(true);
@@ -18,8 +19,11 @@ const BedsTable = ({updateMessage}) => {
 	const [selectedRow, setSelectedRow] = useState(null);
     const[selectedBed, setSelectedBed] = useState(null);
     const[showBedsTable, setShowBedsTable]= useState(true);
-	const[showModal, setShowModal] = useState(false);	const [currentPage, setCurrentPage] = useState(1);
-	const [rowsPerPage, setRowsPerPage] = useState(10);	const { logout } = useContext(AuthContext);
+	const[showModal, setShowModal] = useState(false);
+	const[confirmDelete, setConfirmDelete] = useState(false);
+	const { logout } = useContext(AuthContext);
+	const [currentPage, setCurrentPage] = useState(1);
+	const [rowsPerPage, setRowsPerPage] = useState(10);
 	const [formData, setFormData] = useState({
 		size:"",
 		bed_num:"",
@@ -146,16 +150,19 @@ const BedsTable = ({updateMessage}) => {
 		setShowModal(false);
 		setShowBedsTable(true);
 	  };
+	  const HandleConfrimDelete = (bedId) => {
+		setConfirmDelete(true)
+	  }
 	   // Delete Function
-  const handleDelete = async (bedId) => {
+  	const handleDelete = async (bedId) => {
     // const confirmDelete = window.confirm("Are you sure you want to delete?");
     if (!bedId) return;
 
     try {
 		const token = sessionStorage.getItem('token')
 		if(!token) return;
-		await fetch(`${import.meta.env.VITE_API_BASE_URL}/hotel/bed/${bedId}`, {
-			method: "DELETE",
+		await fetch(`${import.meta.env.VITE_API_BASE_URL}/hotel/bed/activate/${bedId}`, {
+			method: "PUT",
 			headers: {
 				"Authorization": `Bearer ${JSON.parse(token)}`,
 				"Content-Type": "application/json",  // if you're sending JSON
@@ -270,7 +277,7 @@ const BedsTable = ({updateMessage}) => {
 	  console.error("Update error:", err);
 	}
   };
-	  const openEditModal = (row) => {
+  const openEditModal = (row) => {
 		setSelectedBed(row);
 		console.log(row);
 		setFormData(
@@ -286,8 +293,9 @@ const BedsTable = ({updateMessage}) => {
 		  }
 		);
 		setShowModal(true);
+		setConfirmDelete(false)
 		setShowBedsTable(false)
-	  };
+	};
 	//   const openEdit = ()=> {
 	// 	setShowModal(true)
 	// 	setShowBedsTable(false)
@@ -354,9 +362,6 @@ const BedsTable = ({updateMessage}) => {
 								Room Category
 							</th>
 							<th scope='col' className='whitespace-nowrap px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-400'>
-								Currency
-							</th>
-							<th scope='col' className='whitespace-nowrap px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-400'>
 								Price
 							</th>
 							<th scope='col' className='whitespace-nowrap px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-400'>
@@ -390,8 +395,7 @@ const BedsTable = ({updateMessage}) => {
 
 				<td className='whitespace-nowrap px-6 py-4 font-semibold text-gray-100'>{rooms[bed.room_id]?.room_num ?? "-"}</td>
 				<td className='whitespace-nowrap px-6 py-4'><span className='inline-flex rounded-full border border-indigo-400/20 bg-indigo-400/10 px-2.5 py-1 text-xs font-medium text-indigo-300'>{rooms[bed.room_id]?.room_category ?? "-"}</span></td>
-				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.currency}</td>
-                <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.price}</td>
+				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{getCurrencySymbol(bed.currency || '')} {bed.price}</td>
 				<td className='whitespace-nowrap px-6 py-4'>
 					<span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${bed.bed_active ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300' : 'border-gray-500/30 bg-gray-500/10 text-gray-300'}`}>
 						{bed.bed_active ? "Active" : "deactive"}
@@ -400,6 +404,7 @@ const BedsTable = ({updateMessage}) => {
 				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.bed_size_name}</td>
                 <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>{bed.magnitude}</td>
 				<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
+
 				<div className='flex items-center gap-2'>
 					<button type='button' className={`${actionButtonClass} border-gray-600 bg-gray-700/50 text-gray-200 hover:bg-gray-700 focus-visible:ring-gray-400`} onClick={() => handleChangeStatus(bed.id)}>
 						<X size={15} aria-hidden='true' />
@@ -412,6 +417,9 @@ const BedsTable = ({updateMessage}) => {
 					<button type='button' className={`${actionButtonClass} border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 focus-visible:ring-indigo-400`} onClick={()=> openEditModal(bed)}>
 						<Pencil size={15} aria-hidden='true' />
 						Edit
+					<button className='text-red-400 hover:text-red-300' onClick={() => HandleConfrimDelete(bed.id)}>
+						<Trash2 size={18} />
+						</button>
 					</button>
 					<button type='button' className={`${actionButtonClass} border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20 focus-visible:ring-red-400`} onClick={() => handleDelete(bed.id)}>
 						<Trash2 size={15} aria-hidden='true' />

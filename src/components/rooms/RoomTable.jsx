@@ -374,7 +374,6 @@ const handleClose= () => {
 							</th>
 						</tr>
 					</thead>
-
 					<tbody className='divide-y divide-gray-700/70'>
             {rooms.length === 0 && (
               <tr>
@@ -384,6 +383,10 @@ const handleClose= () => {
               </tr>
             )}
 						{rooms.map((room) => (
+
+					// <tbody className='divide divide-gray-700'>
+					// 	{rooms.sort((a, b) => a.room_num - b.room_num).map((room) => (
+
 							<motion.tr
                 className='transition-colors hover:bg-gray-700/30'
 								key={room.id}
@@ -395,7 +398,9 @@ const handleClose= () => {
                     {room.id}
 								</td>
                 <td className='whitespace-nowrap px-6 py-4 font-semibold text-gray-100'>
-                    {room.room_num}
+                    <span className='inline-flex rounded-full border border-indigo-400/20 bg-indigo-400/10 px-2.5 py-1 text-xs font-medium text-indigo-300'>
+                      #Room-{room.room_num}
+                    </span>
 								</td>
                 <td className='min-w-48 px-6 py-4 text-gray-300'>
                     {room.room_desc}
@@ -406,7 +411,9 @@ const handleClose= () => {
                     </span>
 								</td>
                 <td className='whitespace-nowrap px-6 py-4 text-gray-300'>
-                    {room.number_bed}
+                    <span className='inline-flex rounded-full border border-indigo-400/20 bg-indigo-400/10 px-2.5 py-1 text-xs font-medium text-indigo-300'>
+                      {room.number_bed} Bed{ room.number_bed > 1 ? 's' : '' }
+                    </span>
 								</td>
 								<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
                   <div className='flex items-center gap-2'>

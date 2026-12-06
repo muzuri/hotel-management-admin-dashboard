@@ -344,8 +344,8 @@ const AllLockedRooms = () => {
           className='fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4'
           onClick={() => setSelectedRoom(null)}
         >
-          <motion.div
-            className='w-full max-w-2xl rounded-xl border border-gray-700 bg-gray-800 shadow-2xl max-h-[90vh] overflow-y-auto'
+          <motion.div // w-full max-w-2xl rounded-xl 
+            className='border border-gray-700 bg-gray-800 shadow-2xl max-h-[90vh] overflow-y-auto'
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             onClick={(e) => e.stopPropagation()}
@@ -371,9 +371,9 @@ const AllLockedRooms = () => {
                 </div>
               ) : getActiveLocks().length > 0 ? (
                 <div className='space-y-4'>
-                  <h4 className='font-medium text-gray-200'>Locked Beds ({getActiveLocks().length}):</h4>
+                  <h4 className='font-medium text-gray-200'>Locked Bed{getActiveLocks().length > 1 ? 's' : ''} ({getActiveLocks().length}):</h4>
                   <div className='overflow-x-auto'>
-                    <table className='w-full divide-y divide-gray-700'>
+                    <table className='w-full divide-y divide-gray-900'>
                       <thead>
                         <tr className='bg-gray-900/50'>
                           <th className={th}>Bed Number</th>

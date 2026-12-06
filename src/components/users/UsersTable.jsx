@@ -25,7 +25,7 @@ const UsersTable = () => {
       {
         id: 1,
         allowed: ['ADMIN', 'SUPER_ADMIN', 'MANAGER'],
-        label: "Add new Room",
+        label: "Add new User",
         disabled: false,
         icon: <IoAddCircle size={18}/>,
         onClick: ()=> updateMessage("newRoom"),
