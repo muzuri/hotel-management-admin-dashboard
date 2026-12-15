@@ -1,10 +1,11 @@
-import { BedDouble, CalendarCheck, ChevronLeft, ChevronRight, CreditCard, FileText, LogOut, Settings, ShoppingBag, Tags, Users } from 'lucide-react'
+import { BedDouble, CalendarCheck, ChevronLeft, ChevronRight, CreditCard, FileText, LayoutDashboard, LogOut, Settings, ShoppingBag, Tags, Users } from 'lucide-react'
 import { MdMeetingRoom } from 'react-icons/md'
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { NavLink, useLocation } from 'react-router-dom'
 
 const SIDEBAR_ITEMS = [
+  { name: 'Dashboard', icon: LayoutDashboard, href: '/dashboard', allowed: ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'RECEPTION'] },
   { name: 'Bookings', icon: ShoppingBag, href: '/bookings', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
   { name: 'Rooms', icon: MdMeetingRoom, href: '/rooms', allowed: ['SUPER_ADMIN', 'ADMIN', 'MANAGER'] },
   { name: 'Beds', icon: BedDouble, href: '/beds', allowed: ['SUPER_ADMIN', 'ADMIN', 'MANAGER'] },
@@ -24,7 +25,7 @@ function Sidebar() {
   useEffect(() => {
     const userObj = sessionStorage.getItem('user')
     if (userObj) setRole(JSON.parse(userObj).role)
-  })
+  }, [])
 
   const linkClass = (active) => `flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
     active
@@ -64,7 +65,7 @@ function Sidebar() {
               to={item.href}
               title={isSidebarOpen ? undefined : item.name}
               aria-label={isSidebarOpen ? undefined : item.name}
-              className={({ isActive }) => linkClass(isActive || (item.href === '/bookings' && location.pathname === '/'))}
+              className={({ isActive }) => linkClass(isActive || (item.href === '/dashboard' && location.pathname === '/'))}
             >
               <item.icon size={20} className='shrink-0' aria-hidden='true' />
               {isSidebarOpen && <span className='truncate'>{item.name}</span>}

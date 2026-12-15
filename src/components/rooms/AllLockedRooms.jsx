@@ -1,14 +1,18 @@
-import { useContext, useState } from 'react'
+import { useContext, useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
+import { IoAddCircle } from "react-icons/io5"
 import { AlertCircle, Calendar, Lock, Unlock, ChevronRight } from 'lucide-react'
 import { AuthContext } from '../../context/AuthContext'
 import { isTokenExpired } from '../../context/AuthUtil'
 import LoadingRing from '../common/LoadingRing'
+import { handleRole } from '../../context/AuthUtil'
+import AlertMessage from '../common/AlertMessage'
 
 const AllLockedRooms = () => {
   const [lockedRooms, setLockedRooms] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
   const [inDate, setInDate] = useState('')
   const [outDate, setOutDate] = useState('')
   const [selectedRoom, setSelectedRoom] = useState(null)
@@ -18,7 +22,17 @@ const AllLockedRooms = () => {
   const [unlockedLocks, setUnlockedLocks] = useState(new Set())
   const [isUnlocking, setIsUnlocking] = useState(false)
   const { logout } = useContext(AuthContext)
+  const [role, setRole] = useState('')
 
+  useEffect(() => {
+      const token = sessionStorage.getItem("token");
+      if (!token) {
+          setError("No token found");
+          return;
+      }
+      const user = handleRole()
+      setRole(user.role)
+    }, []);
   const getToken = () => {
     const token = sessionStorage.getItem('token')
     if (!token) return null
@@ -47,7 +61,7 @@ const AllLockedRooms = () => {
       }
 
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/locked/room/period/full?in=${checkInDate}&out=${checkOutDate}`,
+        `${import.meta.env.VITE_API_BASE_URL}/api/locked/room/period?in=${checkInDate}&out=${checkOutDate}`,
         {
           method: 'GET',
           headers: {
@@ -73,7 +87,15 @@ const AllLockedRooms = () => {
       setLoading(false)
     }
   }
-
+  const [buttons] = useState([
+    {
+      id: 1,
+      allowed: ['ADMIN', 'SUPER_ADMIN', 'MANAGER'],
+      label: "Unlock the room",
+      disabled: false,
+      icon: <IoAddCircle size={18} />
+    },
+  ]);
   const fetchLockedBedsForRoom = async (roomId) => {
     setLoadingBeds(true)
     setBedsError('')
@@ -119,10 +141,12 @@ const AllLockedRooms = () => {
 
   const handleRoomClick = (room) => {
     setSelectedRoom(room)
+    console.log('Selected Room:', room)
     fetchLockedBedsForRoom(room.id)
   }
 
   const handleUnlockBedLock = async (lockRecord) => {
+    console.log('Attempting to unlock bed lock:', selectedRoom)
     if (!lockRecord || !lockRecord.id) {
       alert('Invalid lock record selected')
       return
@@ -149,7 +173,7 @@ const AllLockedRooms = () => {
 
       // Try endpoint: /api/unlock/{lockId}
       const url = `${import.meta.env.VITE_API_BASE_URL}/api/unlock/${lockRecord.id}`
-     // http://localhost:8080/api/unlock/57
+      // http://localhost:8080/api/unlock/57
 
       console.log('🔓 Unlock Bed Lock Request:', {
         url,
@@ -166,7 +190,7 @@ const AllLockedRooms = () => {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-      //  body: JSON.stringify(requestBody),
+         body: JSON.stringify(requestBody),
       })
 
       console.log('🔓 Unlock Response Status:', response.status)
@@ -185,10 +209,76 @@ const AllLockedRooms = () => {
       }
 
       setUnlockedLocks((prev) => new Set([...prev, lockRecord.id]))
-      alert(`✅ Bed unlocked successfully!`)
+      setSuccessMessage(`✅ Bed unlocked successfully!`)
     } catch (err) {
       console.error('❌ Error unlocking bed:', err)
-      alert(`Error: ${err.message}`)
+      setError(`Error: ${err.message}`)
+    } finally {
+      setIsUnlocking(false)
+    }
+  }
+
+  const handleUnlockRoomLock = async () => {
+   console.log('Attempting to unlock Room lock:', selectedRoom)
+    if (!selectedRoom || !selectedRoom.id) {
+      alert('Invalid room selected')
+      return
+    }
+
+    setIsUnlocking(true)
+
+    try {
+      const token = getToken()
+      if (!token) {
+        alert('Authentication failed. Please log in again.')
+        return
+      }
+
+      const requestBody = {
+        since: inDate,
+        until: outDate,
+      }
+
+      
+      // Try endpoint: /api/unlock/{lockId}
+      const url = `${import.meta.env.VITE_API_BASE_URL}/api/unlock/room/${selectedRoom.id}`
+      // http://localhost:8080/api/unlock/room/57
+
+      console.log('🔓 Unlock Room Lock Request:', {
+        url,
+        roomId: selectedRoom.id,
+        body: requestBody,
+      })
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+         body: JSON.stringify(requestBody),
+      })
+
+      console.log('🔓 Unlock Response Status:', response.status)
+
+      if (!response.ok) {
+        const responseText = await response.text()
+        console.log('🔓 Unlock Response Body:', responseText)
+        let errorMessage = `HTTP ${response.status}: ${response.statusText}`
+        try {
+          const errorData = JSON.parse(responseText)
+          errorMessage = errorData.message || errorData.error || errorMessage
+        } catch {
+          errorMessage = responseText || errorMessage
+        }
+        throw new Error(errorMessage)
+      }
+
+      // setUnlockedLocks((prev) => new Set([...prev, lockRecord.id]))
+      setSuccessMessage(`✅ Room unlocked successfully!`)
+    } catch (err) {
+      console.error('❌ Error unlocking bed:', err)
+      setError(`Error: ${err.message}`)
     } finally {
       setIsUnlocking(false)
     }
@@ -342,7 +432,7 @@ const AllLockedRooms = () => {
       {selectedRoom && (
         <div
           className='fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4'
-          onClick={() => setSelectedRoom(null)}
+          // onClick={() => setSelectedRoom(null)}
         >
           <motion.div // w-full max-w-2xl rounded-xl 
             className='border border-gray-700 bg-gray-800 shadow-2xl max-h-[90vh] overflow-y-auto'
@@ -357,6 +447,9 @@ const AllLockedRooms = () => {
               <p className='text-sm text-gray-400 mt-1'>
                 {selectedRoom.room_category} • Floor {selectedRoom.floorNo}
               </p>
+              {successMessage || error ? (
+                <AlertMessage type={error ? 'error' : 'success'} message={error || successMessage} />
+              ) : null}
             </div>
 
             <div className='p-6'>
@@ -371,7 +464,20 @@ const AllLockedRooms = () => {
                 </div>
               ) : getActiveLocks().length > 0 ? (
                 <div className='space-y-4'>
-                  <h4 className='font-medium text-gray-200'>Locked Bed{getActiveLocks().length > 1 ? 's' : ''} ({getActiveLocks().length}):</h4>
+                  <h4 className='font-medium text-gray-200'>Locked Bed{getActiveLocks().length > 1 ? 's' : ''} ({getActiveLocks().length}): {buttons.map((btn) => role && btn.allowed.includes(role) && (
+                          <motion.button
+                            key={btn.id}
+                            whileTap={{ scale: 0.95 }}
+                            disabled={btn.disabled}
+                            onClick={()=> handleUnlockRoomLock()}
+                            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-800
+                              ${btn.disabled ? "cursor-not-allowed bg-gray-700 text-gray-500" : "bg-emerald-500 text-gray-950 hover:bg-emerald-400"}`}
+                          >
+                            {/* {btn.icon} */}
+                            <Unlock size={16} />
+                            {btn.label}
+                          </motion.button>
+                        ))}</h4>
                   <div className='overflow-x-auto'>
                     <table className='w-full divide-y divide-gray-900'>
                       <thead>

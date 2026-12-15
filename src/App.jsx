@@ -1,5 +1,4 @@
-import { Route, Routes, BrowserRouter as Router } from 'react-router-dom'
-import OverviewPage from './pages/OverviewPage'
+import { Route, Routes } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import UsersPage from './pages/UsersPage'
 import SalesPage from './pages/SalesPage'
@@ -18,6 +17,7 @@ import InvoicesPage from './pages/InvoicesPage'
 import { AuthProvider } from './context/AuthProvider';
 import PrivateRoute from './components/Authentication/PrivateRoute'
 import RegistrationPage from './pages/RegistrationPage'
+import DashboardPage from './pages/DashboardPage'
 
 function App() {
   return (
@@ -34,7 +34,8 @@ function App() {
         </PrivateRoute>
         <Routes>
           <Route path='/registration' element={<ProtectedRoute><RegistrationPage/></ProtectedRoute>}></Route>
-          <Route path='/' element={<ProtectedRoute><BookingsPage/></ProtectedRoute>}></Route>
+          <Route path='/' element={<ProtectedRoute><DashboardPage/></ProtectedRoute>}></Route>
+          <Route path='/dashboard' element={<ProtectedRoute><DashboardPage/></ProtectedRoute>}></Route>
           <Route path='/bookings' element={<ProtectedRoute><BookingsPage/></ProtectedRoute>}></Route>
           <Route path='/users' element={<ProtectedRoute><UsersPage/></ProtectedRoute>}></Route>
           <Route path='/sales' element={<ProtectedRoute><SalesPage/></ProtectedRoute>}></Route>
