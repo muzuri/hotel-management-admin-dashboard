@@ -18,6 +18,8 @@ const PaymentsTable = ({updateMessage}) => {
 	const [amount, setAmount] = useState(""); // Search input state
 	const [other, setOther] = useState(""); // Search input state
 	const [filteredData, setFilteredData] = useState([]); // Store filtered data
+	const [currentPage, setCurrentPage] = useState(1);
+	const [rowsPerPage, setRowsPerPage] = useState(10);
 	const [selectedRow, setSelectedRow] = useState(null);
     const[selectedPayment, setSelectedPayment] = useState(null);
     const[showPaymentsTable, setShowPaymentsTable]= useState(true);
@@ -68,10 +70,20 @@ const PaymentsTable = ({updateMessage}) => {
 	useEffect(() => {
 	  // Filter data based on search input
 	  const filtered = data.filter((item) =>
-		item.booking_id.toLowerCase().includes(search.toLowerCase())
+		String(item.booking_id ?? "").toLowerCase().includes(search.toLowerCase())
 	  );
 	  setFilteredData(filtered);
+	  setCurrentPage(1);
 	}, [search, data]);
+	const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+	const paginatedData = filteredData.slice(
+		(currentPage - 1) * rowsPerPage,
+		currentPage * rowsPerPage,
+	);
+	const handleRowsPerPageChange = (event) => {
+		setRowsPerPage(Number(event.target.value));
+		setCurrentPage(1);
+	};
 	const closeModal = () => {
 		setSelectedPayment(null);
 		setFormData(
@@ -209,7 +221,7 @@ const PaymentsTable = ({updateMessage}) => {
 			initial={{ opacity: 0, y: 20 }}
 			animate={{ opacity: 1, y: 0 }}
 			transition={{ delay: 0.2 }}>
-			<div className='flex justify-between items-center mb-6'>
+			<div className='mb-6 flex flex-wrap items-center justify-between gap-4'>
 				<div className='relative'>
 					<input
 						type='text'
@@ -220,6 +232,17 @@ const PaymentsTable = ({updateMessage}) => {
 					/>
 					<Search className='absolute left-3 top-2.5 text-gray-400' size={18} />
 				</div>
+				<select
+					value={rowsPerPage}
+					onChange={handleRowsPerPageChange}
+					aria-label='Payments per page'
+					className='rounded-lg border border-gray-600 bg-gray-900/50 px-3 py-2.5 text-sm text-gray-100 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30'
+				>
+					<option value={5}>5 / page</option>
+					<option value={10}>10 / page</option>
+					<option value={25}>25 / page</option>
+					<option value={50}>50 / page</option>
+				</select>
 			</div>
             <h2 className='text-xl font-semibold text-gray-100 text-center'>Active Payments in Hotel</h2>
 			<div className='overflow-x-auto'>
@@ -264,7 +287,7 @@ const PaymentsTable = ({updateMessage}) => {
 							</th>
 						</tr>
 					</thead>
-					<tbody className='divide-y divide-gray-700'> {filteredData.length > 0 ? (filteredData.map((payment) => (
+					<tbody className='divide-y divide-gray-700'> {paginatedData.length > 0 ? (paginatedData.map((payment) => (
 						<motion.tr
 							key={payment.id}
 							initial={{ opacity: 0 }}
@@ -305,7 +328,7 @@ const PaymentsTable = ({updateMessage}) => {
 					))
 					) : (
 						<tr>
-						<td colSpan="3" className="text-center p-4">No data found</td>
+						<td colSpan={11} className="text-center p-4">No data found</td>
 						</tr>
 					)}
         			</tbody>
@@ -313,6 +336,47 @@ const PaymentsTable = ({updateMessage}) => {
 }
 
 			</div>
+			{showPaymentsTable && filteredData.length > 0 && (
+				<div className='mt-4 flex flex-wrap items-center justify-between gap-3'>
+					<p className='text-sm text-gray-400'>
+						Showing {(currentPage - 1) * rowsPerPage + 1}
+						–{Math.min(currentPage * rowsPerPage, filteredData.length)} of {filteredData.length}
+					</p>
+					<div className='flex flex-wrap items-center gap-1'>
+						<button
+							type='button'
+							onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+							disabled={currentPage === 1}
+							className='rounded-lg border border-gray-600 bg-gray-700/50 px-3 py-2 text-sm text-gray-200 transition-colors hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50'
+						>
+							Previous
+						</button>
+						{Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+							<button
+								key={page}
+								type='button'
+								onClick={() => setCurrentPage(page)}
+								aria-current={currentPage === page ? 'page' : undefined}
+								className={`rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+									currentPage === page
+										? 'border-indigo-500/50 bg-indigo-500/20 text-indigo-200'
+										: 'border-gray-600 bg-gray-700/50 text-gray-200 hover:bg-gray-700'
+								}`}
+							>
+								{page}
+							</button>
+						))}
+						<button
+							type='button'
+							onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+							disabled={currentPage === totalPages}
+							className='rounded-lg border border-gray-600 bg-gray-700/50 px-3 py-2 text-sm text-gray-200 transition-colors hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50'
+						>
+							Next
+						</button>
+					</div>
+				</div>
+			)}
 			{showModal && (
 				<div className="bg-gray-800 bg-opacity-50 bg-opacity-50 flex items-center justify-center z-50">
 					<div className="bg-gray-800 bg-opacity-50 bg-opacity-50 rounded-xl p-6 w-full max-w-md shadow-lg">
