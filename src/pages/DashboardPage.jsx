@@ -159,7 +159,10 @@ const DashboardPage = () => {
   const netMount = useMemo(
     () =>
       stats.payments.reduce((sum, payment) => {
-        const amount = getNumber(payment.net_mount)
+        const netMount = getNumber(payment.net_mount)
+        const amount = netMount === 0
+          ? getNumber(payment.amount) + getNumber(payment.tax)
+          : netMount
         const currency = String(payment.net_mount_currency || '').toUpperCase()
         if (currency === 'USD') {
           return sum + amount * getNumber(payment.exchange_rate)
