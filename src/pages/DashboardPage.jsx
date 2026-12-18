@@ -7,6 +7,7 @@ import {
   Coins,
   DoorOpen,
   Percent,
+  RollerCoasterIcon,
   TrendingUp,
   Wallet,
 } from 'lucide-react'
@@ -62,6 +63,9 @@ const DashboardPage = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  const [role, setRole] = useState(null)
+
+
   useEffect(() => {
     const loadDashboard = async () => {
       const rawToken = sessionStorage.getItem('token')
@@ -111,6 +115,8 @@ const DashboardPage = () => {
         setError('Dashboard data could not be loaded.')
       }
     }
+    const userObj = sessionStorage.getItem('user')
+    if (userObj) setRole(JSON.parse(userObj).role)
 
     loadDashboard()
   }, [])
@@ -232,14 +238,14 @@ const DashboardPage = () => {
   )
 
   const cards = [
-    { label: 'Revenue', value: formatCurrency(revenue, paymentCurrency), icon: TrendingUp, color: '#34d399' },
-    { label: 'Net amount', value: formatCurrency(netMount, netMountCurrency), icon: Wallet, color: '#a78bfa' },
-    { label: 'Tax', value: formatCurrency(totalTax, paymentCurrency), icon: Percent, color: '#fb923c' },
-    { label: 'Payment fees', value: formatCurrency(totalPaymentFees, paymentCurrency), icon: Coins, color: '#facc15' },
-    { label: 'Total bookings', value: stats.bookings.length, icon: CalendarDays, color: '#818cf8' },
-    { label: 'Available rooms', value: availableRooms, icon: DoorOpen, color: '#60a5fa' },
-    { label: 'Available beds', value: availableBeds, icon: BedDouble, color: '#f472b6' },
-    { label: 'Checked in', value: checkedIn, icon: CalendarCheck, color: '#fbbf24' },
+    { label: 'Revenue', value: formatCurrency(revenue, paymentCurrency), icon: TrendingUp, color: '#34d399', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
+    { label: 'Net amount', value: formatCurrency(netMount, netMountCurrency), icon: Wallet, color: '#a78bfa', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
+    { label: 'Tax', value: formatCurrency(totalTax, paymentCurrency), icon: Percent, color: '#fb923c', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
+    { label: 'Payment fees', value: formatCurrency(totalPaymentFees, paymentCurrency), icon: Coins, color: '#facc15', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
+    { label: 'Total bookings', value: stats.bookings.length, icon: CalendarDays, color: '#818cf8', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
+    { label: 'Available rooms', value: availableRooms, icon: DoorOpen, color: '#60a5fa', allowed: ['ADMIN', 'SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
+    { label: 'Available beds', value: availableBeds, icon: BedDouble, color: '#f472b6', allowed: ['ADMIN', 'SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
+    { label: 'Checked in', value: checkedIn, icon: CalendarCheck, color: '#fbbf24', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
   ]
 
   return (
@@ -257,27 +263,29 @@ const DashboardPage = () => {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          {cards.map(({ label, value, icon: Icon, color }) => (
-            <div
-              key={label}
-              className='rounded-xl border border-gray-700/80 bg-gray-800/70 p-5 shadow-lg backdrop-blur-md'
-            >
-              <div className='flex items-start justify-between'>
-                <div>
-                  <p className='text-sm font-medium text-gray-400'>{label}</p>
-                  <p className='mt-2 text-3xl font-semibold tracking-tight text-white'>
-                    {loading ? '...' : value}
-                  </p>
-                </div>
-                <div
-                  className='flex h-11 w-11 items-center justify-center rounded-lg'
-                  style={{ backgroundColor: `${color}20`, color }}
-                >
-                  <Icon size={22} aria-hidden='true' />
+          {cards
+            .filter(({ allowed }) => allowed.includes(role))
+            .map(({ label, value, icon: Icon, color }) => (
+              <div
+                key={label}
+                className='rounded-xl border border-gray-700/80 bg-gray-800/70 p-5 shadow-lg backdrop-blur-md'
+              >
+                <div className='flex items-start justify-between'>
+                  <div>
+                    <p className='text-sm font-medium text-gray-400'>{label}</p>
+                    <p className='mt-2 text-3xl font-semibold tracking-tight text-white'>
+                      {loading ? '...' : value}
+                    </p>
+                  </div>
+                  <div
+                    className='flex h-11 w-11 items-center justify-center rounded-lg'
+                    style={{ backgroundColor: `${color}20`, color }}
+                  >
+                    <Icon size={22} aria-hidden='true' />
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
         </motion.section>
 
         <div className='mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,.7fr)]'>

@@ -1,26 +1,32 @@
-import React, {useState} from 'react'
+import {useState} from 'react'
 import {motion} from 'framer-motion'
 import { useForm } from 'react-hook-form'
 import { Eye, EyeOff } from 'lucide-react';
 import axios from 'axios'
+import API_CONFIG from '../../config/api'
 
 
 
-const Registration = () => {
+// Optional callbacks are used by the Users page; this form also remains usable standalone.
+// eslint-disable-next-line react/prop-types
+const Registration = ({ onClose, onRegistered }) => {
     const [showPassword, setShowPassword] = useState(false);
     const [registered, setRegistered] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submissionError, setSubmissionError] = useState("");
 
     const {
         register,
         handleSubmit,
-        setValue,
+        getValues,
         reset,
         formState: { errors },
       } = useForm()
     
 const onSubmit = async (data) =>{
+    setIsSubmitting(true);
+    setSubmissionError("");
     try{
-      setValue("marital_status", "Married")
       const token = sessionStorage.getItem('token');
       if(!token) throw new Error("No token");     
       const config = {
@@ -29,13 +35,16 @@ const onSubmit = async (data) =>{
 					  "Content-Type": "application/json",
         }
       };
-      const response = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/hotel/user/register`, data, config);
-      console.log('Login success:', response.data);
-      setRegistered(true)
+      const payload = { ...data, marital_status: "Married" };
+      await axios.post(`${API_CONFIG.baseURL}/hotel/user/register`, payload, config);
+      setRegistered(true);
       reset();
+      onRegistered?.();
     }
     catch(error){
-        console.log(error)
+        setSubmissionError(error.response?.data?.message ?? error.message ?? "Unable to register user. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
    
 }
@@ -46,10 +55,14 @@ const onSubmit = async (data) =>{
     animate={{ opacity: 1, y: 0 }}
     transition={{ delay: 0.2 }}
   >
-     <h1 className='text-2xl font-bold text-gra100'>Add user</h1>
-    {registered && <div class="p-4 mb-4 text-sm text-green-800 rounded-lg bg-green-50 dark:bg-gray-800 dark:text-green-400" role="alert">
-      <span class="font-medium">User</span> registered.
+     <div className='flex items-center justify-between mb-4'>
+      <h1 className='text-2xl font-bold text-gray-100'>Add user</h1>
+      {onClose && <button type='button' onClick={onClose} className='text-gray-300 hover:text-white' aria-label='Close add user form'>Close</button>}
+     </div>
+    {registered && <div className="p-4 mb-4 text-sm text-green-800 rounded-lg bg-green-50 dark:bg-gray-800 dark:text-green-400" role="alert">
+      <span className="font-medium">User</span> registered.
     </div>}
+    {submissionError && <div className="p-3 mb-3 text-sm text-red-200 bg-red-900/40 rounded" role="alert">{submissionError}</div>}
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-2">
         <div className="input-wrapper flex flex-col">
           <input className={`border p-2 w-full rounded focus:outline-none 
@@ -79,12 +92,12 @@ const onSubmit = async (data) =>{
             required: 'Last Name is required',
             minLength: {
               value: 1,
-              message: 'First Name should be at least two characters'
+              message: 'Last Name should be at least two characters'
             }
           })}/>
           {errors.last_name && <p className='text-xs italic text-red-500'>{errors.last_name.message}</p>}
         </div>
-        <input className='hidden' {...register("marital_status")} />
+        <input type='hidden' {...register("marital_status")} />
         <div className="input-wrapper flex flex-col"> 
           <input className={`border p-2 w-full rounded focus:outline-none 
             ${errors.email ? 'border-red-500': 'border-gray-500'}`}
@@ -137,9 +150,10 @@ const onSubmit = async (data) =>{
             {...register('password', {
               required: 'Password is required',
               pattern: {
-                value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/i,
+                value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/,
                 message: 'Password must be Minimum eight characters, at least one uppercase letter, one lowercase letter, one number and one special character',
               },
+              deps: 'vpassword',
             })}
           />
           <span
@@ -162,12 +176,13 @@ const onSubmit = async (data) =>{
         </div>
         <div style={{ position: 'relative' }}>
           <input className={`border p-2 w-full rounded 
-            ${errors.password ? 'border-red-500':'border-gray-500'}`}
+            ${errors.vpassword ? 'border-red-500':'border-gray-500'}`}
            style={{ width: '100%', paddingRight: '60px' }}
            placeholder='Verify Password'
             type={showPassword? 'text': 'password'}
             {...register('vpassword', {
-              required: 'Password is required',
+              required: 'Please verify your password',
+              validate: (value) => value === getValues('password') || 'Passwords do not match',
             })}
           />
           <span
@@ -204,9 +219,10 @@ const onSubmit = async (data) =>{
         <div className="input-wrapper">
           <button
             type="submit"
+            disabled={isSubmitting}
             className="focus:shadow-outline rounded bg-blue-500 py-2 px-4 font-bold text-white hover:bg-green-700 focus:outline-none"
           >
-            Submit
+            {isSubmitting ? 'Creating user...' : 'Create user'}
           </button>
         </div>
       </form>

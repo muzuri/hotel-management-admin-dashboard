@@ -15,8 +15,6 @@ const CheckTable = ({updateMessage,bookedRom }) => {
     const [error, setError] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
     const [checkId, setCheckId] = useState(null);
-    const [filtered, setFiltered] = useState([]);
-    const [filteredData, setFilteredData] = useState([]); // Store filtered data
     const [isDelete, setIsDelete] = useState(false);
     const [selectedRow, setSelectedRow] = useState(null);
     const[selectedCheck, setSelectedCheck] = useState(null);
@@ -100,14 +98,17 @@ const CheckTable = ({updateMessage,bookedRom }) => {
   const handleSearch = (e) => {
     const term = e.target.value.toLowerCase();
     setSearchTerm(term);
-    const filtered = checks.filter(
-        (check) => check.check_category.toLowerCase().includes(term) || check.check_desc.toLowerCase().includes(term)
-    );
-    setCheck(filtered);
-    setLoading(false)
     setCurrentPage(1); // Reset to first page on search
 };
-  const totalPages = Math.ceil(checks.length / rowsPerPage);
+  const filteredChecks = checks.filter((check) =>
+    (check.check_category ?? "").toLowerCase().includes(searchTerm) ||
+    (check.check_desc ?? "").toLowerCase().includes(searchTerm)
+  );
+  const totalPages = Math.ceil(filteredChecks.length / rowsPerPage);
+
+  useEffect(() => {
+    setCurrentPage((page) => Math.min(page, Math.max(totalPages, 1)));
+  }, [totalPages]);
 
   const handlePageChange = (pageNumber) => {
     setCurrentPage(pageNumber);
@@ -130,7 +131,7 @@ const CheckTable = ({updateMessage,bookedRom }) => {
     setCurrentPage(1); // Reset to first page on change
   };
 
-  const paginatedChecks = checks.slice(
+  const paginatedChecks = filteredChecks.slice(
     (currentPage - 1) * rowsPerPage,
     currentPage * rowsPerPage
   );
@@ -152,7 +153,7 @@ const CheckTable = ({updateMessage,bookedRom }) => {
       });
 
       // Update State After Deletion
-    setCheck(checks.filter((item)=> item.id !== checkId))
+    setCheck((currentChecks) => currentChecks.filter((item) => item.id !== checkId))
     } catch (error) {
       console.error("Error deleting item:", error);
     }
@@ -244,6 +245,21 @@ const handleClose= () => {
     return <div>Error: {error}</div>;
   }
   return (
+    <>
+    <div className='mb-6 flex flex-wrap gap-2' role='group' aria-label='Check-in actions'>
+      {buttons.map((btn) => role && btn.allowed.includes(role) && (
+        <button
+          key={btn.id}
+          type='button'
+          disabled={btn.disabled}
+          onClick={btn.onClick}
+          className='inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800/70 px-4 py-2.5 text-sm font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900 disabled:cursor-not-allowed disabled:opacity-50'
+        >
+          {btn.icon}
+          {btn.label}
+        </button>
+      ))}
+    </div>
     <motion.div
             className='bg-gray-800 bg-opacity-50 backdrop-blur-md shadow-lg rounded-xl p-6 border border-gray-700'
             initial={{ opacity: 0, y: 20 }}
@@ -251,22 +267,7 @@ const handleClose= () => {
             transition={{ delay: 0.4 }}
         >
 
-            <div className='flex justify-between items-end mb-6'>
-      <div className='flex gap-4 p-6'>
-        {buttons.map((btn) => (<>
-        {(role && btn.allowed.includes(role)) &&<motion.button
-          key={btn.id}
-          whileTap={{ scale: 0.95 }}
-          disabled={btn.disabled}
-          onClick={btn.onClick}
-          className={`flex items-center gap-2 py-2 px-4 rounded-lg font-medium shadow-md transition-all
-            ${btn.disabled ? "bg-gray-300 text-gray-500 cursor-not-allowed" : "bg-green-500 hover:bg-indigo-600 text-white"}`}
-        >
-          {btn.icon}
-          {btn.label}
-        </motion.button>}</>
-      ))}
-    </div>
+            <div className='flex justify-end items-end mb-6'>
         <div className='relative'>
                     <input
                         type='text'
@@ -392,37 +393,46 @@ const handleClose= () => {
                     </tbody>
                 </table>
      }
+            </div>
      {showChecksTable && totalPages > 0 && (
-        <div className="flex justify-between items-center mt-4">
-          <button
-            onClick={handlePrevious}
-            disabled={currentPage === 1}
-            className="px-3 py-1 bg-blue-700 rounded disabled:opacity-50"
-          >
-            Previous
-          </button>
-
-          <div className="space-x-1">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-gray-400">
+            Showing {(currentPage - 1) * rowsPerPage + 1}
+            –{Math.min(currentPage * rowsPerPage, filteredChecks.length)} of {filteredChecks.length}
+          </p>
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              onClick={handlePrevious}
+              disabled={currentPage === 1}
+              className="rounded-lg border border-gray-600 bg-gray-700/50 px-3 py-2 text-sm text-gray-200 transition-colors hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Previous
+            </button>
             {[...Array(totalPages).keys()].map((number) => (
               <button
                 key={number}
+                type="button"
                 onClick={() => handlePageChange(number + 1)}
-                className={`px-3 py-1 border rounded ${
-                  currentPage === number + 1 ? 'bg-blue-500 text-green-950' : 'bg-green-950'
+                aria-current={currentPage === number + 1 ? 'page' : undefined}
+                className={`rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  currentPage === number + 1
+                    ? 'border-indigo-500/50 bg-indigo-500/20 text-indigo-200'
+                    : 'border-gray-600 bg-gray-700/50 text-gray-200 hover:bg-gray-700'
                 }`}
               >
                 {number + 1}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={handleNext}
+              disabled={currentPage === totalPages}
+              className="rounded-lg border border-gray-600 bg-gray-700/50 px-3 py-2 text-sm text-gray-200 transition-colors hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Next
+            </button>
           </div>
-
-          <button
-            onClick={handleNext}
-            disabled={currentPage === totalPages}
-            className="px-3 py-1 bg-blue-700 rounded disabled:opacity-50"
-          >
-            Next
-          </button>
         </div>
      )}
         {/* Edit Modal */}
@@ -581,8 +591,8 @@ const handleClose= () => {
           </div>
         </div>
       )}
-            </div>
         </motion.div>
+        </>
   )
 }
 
