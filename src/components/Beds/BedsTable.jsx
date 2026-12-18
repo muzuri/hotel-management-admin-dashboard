@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useContext } from 'react'
+import { createPortal } from 'react-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { motion } from "framer-motion";
 import { Pencil, Search, Trash2, Check, X, Lock } from "lucide-react";
@@ -21,6 +22,9 @@ const BedsTable = ({ updateMessage }) => {
 	const [showBedsTable, setShowBedsTable] = useState(true);
 	const [showModal, setShowModal] = useState(false);
 	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [statusConfirmationBed, setStatusConfirmationBed] = useState(null);
+	const [isChangingStatus, setIsChangingStatus] = useState(false);
+	const [statusError, setStatusError] = useState("");
 	const { logout } = useContext(AuthContext);
 	const [currentPage, setCurrentPage] = useState(1);
 	const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -242,24 +246,30 @@ const BedsTable = ({ updateMessage }) => {
 			setIsLocking(false);
 		}
 	};
-	const handleChangeStatus = async (bedId) => {
+	const handleChangeStatus = async () => {
+		if (!statusConfirmationBed) return;
 		try {
 			const token = sessionStorage.getItem('token')
-			if (!token) return;
-			await fetch(
-				`${import.meta.env.VITE_API_BASE_URL}/hotel/bed/${bedId}`, {
+			if (!token) throw new Error("Your session has ended. Please sign in again.");
+			setIsChangingStatus(true);
+			setStatusError("");
+			const response = await fetch(
+				`${import.meta.env.VITE_API_BASE_URL}/hotel/bed/${statusConfirmationBed.id}`, {
 				method: "POST",
 				headers: {
 					"Authorization": `Bearer ${JSON.parse(token)}`,
-					"Content-Type": "application/json",  // if you're sending JSON
+					"Content-Type": "application/json",
 				}
 			});
-			// Update State After Deletion
-			setData(data.filter((item) => item.id !== bedId))
-
+			if (!response.ok) throw new Error(`Unable to deactivate bed (server error: ${response.status}).`);
+			setData((currentData) => currentData.filter((item) => item.id !== statusConfirmationBed.id));
+			setStatusConfirmationBed(null);
 		}
 		catch (error) {
-			console.error("Error in activating bed status:", error);
+			console.error("Error deactivating bed:", error);
+			setStatusError(error.message || "Unable to deactivate bed. Please try again.");
+		} finally {
+			setIsChangingStatus(false);
 		}
 	}
 	const handleUpdate = async () => {
@@ -415,9 +425,9 @@ const BedsTable = ({ updateMessage }) => {
 											<td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
 
 												<div className='flex items-center gap-2'>
-													<button type='button' className={`${actionButtonClass} border-gray-600 bg-gray-700/50 text-gray-200 hover:bg-gray-700 focus-visible:ring-gray-400`} onClick={() => handleChangeStatus(bed.id)}>
+													<button type='button' className={`${actionButtonClass} border-gray-600 bg-gray-700/50 text-gray-200 hover:bg-gray-700 focus-visible:ring-gray-400`} onClick={() => { setStatusError(""); setStatusConfirmationBed(bed); }}>
 														<X size={15} aria-hidden='true' />
-														Change status
+														Deactivate
 													</button>
 													<button type='button' className={`${actionButtonClass} border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 focus-visible:ring-amber-400`} title='Lock bed' onClick={() => openLockModal(bed)}>
 														<Lock size={15} aria-hidden='true' />
@@ -426,9 +436,6 @@ const BedsTable = ({ updateMessage }) => {
 													<button type='button' className={`${actionButtonClass} border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 focus-visible:ring-indigo-400`} onClick={() => openEditModal(bed)}>
 														<Pencil size={15} aria-hidden='true' />
 														Edit
-														<button className='text-red-400 hover:text-red-300' onClick={() => HandleConfrimDelete(bed.id)}>
-															<Trash2 size={18} />
-														</button>
 													</button>
 													<button type='button' className={`${actionButtonClass} border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20 focus-visible:ring-red-400`} onClick={() => handleDelete(bed.id)}>
 														<Trash2 size={15} aria-hidden='true' />
@@ -673,6 +680,24 @@ const BedsTable = ({ updateMessage }) => {
 						</div>
 					</motion.div>
 				</div>
+			)}
+			{statusConfirmationBed && createPortal(
+				<div className='fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 pt-[50px]' onClick={(event) => { if (event.target === event.currentTarget && !isChangingStatus) setStatusConfirmationBed(null); }}>
+					<div className='w-full max-w-md rounded-xl border border-red-700 bg-gray-800 p-6 shadow-2xl' role='alertdialog' aria-modal='true' aria-labelledby='deactivate-bed-title' aria-describedby='deactivate-bed-description'>
+						<h3 id='deactivate-bed-title' className='text-lg font-semibold text-gray-100'>Deactivate bed?</h3>
+						{statusError && <p className='mt-3 rounded bg-red-900/40 p-3 text-sm text-red-200' role='alert'>{statusError}</p>}
+						<p id='deactivate-bed-description' className='mt-2 text-sm text-gray-300'>
+							Are you sure you want to deactivate bed {statusConfirmationBed.bed_num ?? statusConfirmationBed.id}?
+						</p>
+						<div className='mt-4 flex gap-3'>
+							<button type='button' onClick={handleChangeStatus} disabled={isChangingStatus} className='rounded bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-500 disabled:opacity-50'>
+								{isChangingStatus ? 'Deactivating...' : 'Confirm deactivate'}
+							</button>
+							<button type='button' onClick={() => setStatusConfirmationBed(null)} disabled={isChangingStatus} className='rounded bg-gray-600 px-4 py-2 font-medium text-white hover:bg-gray-500 disabled:opacity-50'>Cancel</button>
+						</div>
+					</div>
+				</div>,
+				document.body
 			)}
 		</motion.div>
 	);

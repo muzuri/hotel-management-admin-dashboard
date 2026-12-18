@@ -9,7 +9,7 @@ const SIDEBAR_ITEMS = [
   { name: 'Bookings', icon: ShoppingBag, href: '/bookings', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
   { name: 'Rooms', icon: MdMeetingRoom, href: '/rooms', allowed: ['SUPER_ADMIN', 'ADMIN', 'MANAGER'] },
   { name: 'Beds', icon: BedDouble, href: '/beds', allowed: ['SUPER_ADMIN', 'ADMIN', 'MANAGER'] },
-  { name: 'Users', icon: Users, href: '/users', allowed: ['SUPER_ADMIN', 'ADMIN', 'MANAGER'] },
+  { name: 'Users', icon: Users, href: '/users', allowed: ['SUPER_ADMIN', 'ADMIN'] },
   { name: 'Promo', icon: Tags, href: '/promo', allowed: ['SUPER_ADMIN', 'MANAGER'] },
   { name: 'Checkins', icon: CalendarCheck, href: '/checkins', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },
   { name: 'Payments', icon: CreditCard, href: '/payments', allowed: ['SUPER_ADMIN', 'MANAGER', 'RECEPTION'] },

@@ -18,9 +18,8 @@ const RoomTable = ({ updateMessage, bookedRom }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [roomId, setRoomId] = useState(null);
-  const [filtered, setFiltered] = useState([]);
-  const [filteredData, setFilteredData] = useState([]); // Store filtered data
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 10;
   const [isDelete, setIsDelete] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
   const [selectedRoom, setSelectedRoom] = useState(null);
@@ -171,12 +170,22 @@ const RoomTable = ({ updateMessage, bookedRom }) => {
   const handleSearch = (e) => {
     const term = e.target.value.toLowerCase();
     setSearchTerm(term);
-    const filtered = rooms.filter(
-      (room) => room.room_category.toLowerCase().includes(term) || room.room_desc.toLowerCase().includes(term)
-    );
-    setRoom(filtered);
-    setLoading(false)
+    setCurrentPage(1);
   };
+  const filteredRooms = rooms.filter((room) =>
+    (room.room_category ?? "").toLowerCase().includes(searchTerm) ||
+    (room.room_desc ?? "").toLowerCase().includes(searchTerm)
+  );
+  const totalPages = Math.ceil(filteredRooms.length / rowsPerPage);
+  const paginatedRooms = filteredRooms.slice(
+    (currentPage - 1) * rowsPerPage,
+    currentPage * rowsPerPage
+  );
+
+  useEffect(() => {
+    setCurrentPage((page) => Math.min(page, Math.max(totalPages, 1)));
+  }, [totalPages]);
+
   // Delete Function
   const handleDelete = async (roomId) => {
     const confirmDelete = window.confirm(`Are you sure you want to delete Room with Room Number ${roomId}?`);
@@ -195,7 +204,7 @@ const RoomTable = ({ updateMessage, bookedRom }) => {
         });
 
         // Update State After Deletion
-        setRoom(rooms.filter((item) => item.id !== roomId))
+        setRoom((currentRooms) => currentRooms.filter((item) => item.id !== roomId))
       } catch (error) {
         console.error("Error deleting item:", error);
       }
@@ -377,14 +386,14 @@ const RoomTable = ({ updateMessage, bookedRom }) => {
                 </tr>
               </thead>
               <tbody className='divide-y divide-gray-700/70'>
-                {rooms.length === 0 && (
+                {filteredRooms.length === 0 && (
                   <tr>
                     <td colSpan={6} className='px-6 py-12 text-center text-sm text-gray-400'>
                       No rooms found.
                     </td>
                   </tr>
                 )}
-                {rooms.map((room) => (
+                {paginatedRooms.map((room) => (
 
                   // <tbody className='divide divide-gray-700'>
                   // 	{rooms.sort((a, b) => a.room_num - b.room_num).map((room) => (
@@ -458,6 +467,47 @@ const RoomTable = ({ updateMessage, bookedRom }) => {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+        {showRoomsTable && totalPages > 0 && (
+          <div className='mt-4 flex flex-wrap items-center justify-between gap-3'>
+            <p className='text-sm text-gray-400'>
+              Showing {(currentPage - 1) * rowsPerPage + 1}
+              –{Math.min(currentPage * rowsPerPage, filteredRooms.length)} of {filteredRooms.length}
+            </p>
+            <div className='flex flex-wrap items-center gap-1'>
+              <button
+                type='button'
+                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                disabled={currentPage === 1}
+                className='rounded-lg border border-gray-600 bg-gray-700/50 px-3 py-2 text-sm text-gray-200 transition-colors hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50'
+              >
+                Previous
+              </button>
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+                <button
+                  key={page}
+                  type='button'
+                  onClick={() => setCurrentPage(page)}
+                  aria-current={currentPage === page ? 'page' : undefined}
+                  className={`rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                    currentPage === page
+                      ? 'border-indigo-500/50 bg-indigo-500/20 text-indigo-200'
+                      : 'border-gray-600 bg-gray-700/50 text-gray-200 hover:bg-gray-700'
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
+              <button
+                type='button'
+                onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                disabled={currentPage === totalPages}
+                className='rounded-lg border border-gray-600 bg-gray-700/50 px-3 py-2 text-sm text-gray-200 transition-colors hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50'
+              >
+                Next
+              </button>
+            </div>
           </div>
         )}
         {/* Edit Modal */}

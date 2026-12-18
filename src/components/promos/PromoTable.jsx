@@ -1,12 +1,9 @@
-import React from 'react'
 import { motion } from "framer-motion";
-import { Edit, Search, Trash2, Check, X } from "lucide-react";
+import { Edit, Search, Trash2, X } from "lucide-react";
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { IoAddCircle } from "react-icons/io5"
 import axios from 'axios';
 
-import Buttons from '../common/Buttons';
 import LoadingRing from '../common/LoadingRing';
 
 const PromosTable = ({updateMessage}) => {
@@ -35,13 +32,6 @@ const PromosTable = ({updateMessage}) => {
             disabled: false,
             icon: <IoAddCircle size={18}/>,
             onClick: ()=> updateMessage("newPromo"),
-          },
-          {
-            id: 2,
-            label: "Add new Room",
-            disabled: false,
-            icon: <IoAddCircle size={18}/>,
-            onClick: ()=> updateMessage("newRoom"),
           }
         ]);
 	useEffect(() => {
@@ -197,27 +187,27 @@ const PromosTable = ({updateMessage}) => {
 		//   return <div>Error: {error}</div>;
 		// }
 	return (
+		<>
+		<div className='mb-6 flex flex-wrap gap-2' role='group' aria-label='Promo actions'>
+			{buttons.map((btn) => (
+				<button
+					key={btn.id}
+					type='button'
+					disabled={btn.disabled}
+					onClick={btn.onClick}
+					className='inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800/70 px-4 py-2.5 text-sm font-medium text-gray-300 transition-colors hover:border-gray-600 hover:bg-gray-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900 disabled:cursor-not-allowed disabled:opacity-50'
+				>
+					{btn.icon}
+					{btn.label}
+				</button>
+			))}
+		</div>
 		<motion.div
 			className='bg-gray-800 bg-opacity-50 backdrop-blur-md shadow-lg rounded-xl p-6 border border-gray-700 mb-8'
 			initial={{ opacity: 0, y: 20 }}
 			animate={{ opacity: 1, y: 0 }}
 			transition={{ delay: 0.2 }}
 		>   
-        <div className='flex gap-4 p-6'>
-                {buttons.map((btn) => (
-                <motion.button
-                  key={btn.id}
-                  whileTap={{ scale: 0.95 }}
-                  disabled={btn.disabled}
-                  onClick={btn.onClick}
-                  className={`flex items-center gap-2 py-2 px-4 rounded-lg font-medium shadow-md transition-all
-                    ${btn.disabled ? "bg-gray-300 text-gray-500 cursor-not-allowed" : "bg-green-500 hover:bg-indigo-600 text-white"}`}
-                >
-                  {btn.icon}
-                  {btn.label}
-                </motion.button>
-              ))}
-            </div>
 			<div className='flex justify-between items-center mb-6'>
 				<div className='relative'>
 					<input
@@ -440,6 +430,7 @@ const PromosTable = ({updateMessage}) => {
         </div>
       )}            
 		</motion.div>
+		</>
 	);
 }
 
